@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kaburin!</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#fff8f0;font-family:'Nunito',sans-serif;overflow:hidden;touch-action:none;user-select:none}
+  body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle,#e0d0c0 1.5px,transparent 1.5px);background-size:28px 28px;opacity:0.4;pointer-events:none}
+
+  .hud{position:fixed;top:0;left:0;right:0;height:60px;background:white;border-bottom:3px solid #1a1a2e;display:flex;align-items:center;justify-content:space-around;z-index:10}
+  .hud-item{text-align:center}
+  .hud-label{font-size:0.55rem;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:#888}
+  .hud-val{font-family:'Fredoka One',cursive;font-size:1.6rem;line-height:1;color:#1a1a2e}
+  #scoreVal{color:#118ab2} #missVal{color:#e63946} #bestVal{color:#f4a261}
+
+  #arena{position:fixed;top:60px;left:0;right:0;bottom:0}
+
+  .btn{
+    position:absolute;width:80px;height:80px;border-radius:50%;
+    border:4px solid #1a1a2e;box-shadow:4px 4px 0 #1a1a2e;
+    font-family:'Fredoka One',cursive;font-size:1.8rem;color:#1a1a2e;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:5;
+    transition:transform 0.1s;
+  }
+  .btn.b0{background:#ffd60a}
+  .btn.b1{background:#ff9ff3}
+  .btn.b2{background:#74b9ff}
+  .btn.b3{background:#ff6b35}
+
+  /* done = greyed */
+  .btn.done{opacity:0.3;pointer-events:none;box-shadow:none;transform:scale(0.9)}
+
+  /* evil btn 4 */
+  .btn.evil{background:#ff6b35}
+  .btn.evil.scared{animation:wiggle 0.2s ease-in-out infinite}
+  @keyframes wiggle{0%,100%{transform:rotate(0deg)}33%{transform:rotate(-12deg)}66%{transform:rotate(12deg)}}
+
+  /* caught flash */
+  .btn.caught{background:#06d6a0!important;animation:none!important;transform:scale(1.3)!important;transition:transform 0.12s,background 0.1s!important}
+
+  .float-txt{position:fixed;font-family:'Fredoka One',cursive;pointer-events:none;animation:floatUp 0.7s ease-out forwards;z-index:20}
+  @keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(0.8)}60%{opacity:1;transform:translateY(-40px) scale(1.2)}100%{opacity:0;transform:translateY(-80px) scale(1)}}
+
+  /* instruction bubble */
+  .instruct{
+    position:fixed;top:70px;left:50%;transform:translateX(-50%);
+    background:#1a1a2e;color:white;padding:8px 20px;border-radius:50px;
+    font-family:'Fredoka One',cursive;font-size:0.9rem;
+    z-index:10;white-space:nowrap;
+    transition:opacity 0.3s;
+  }
+
+  /* miss bar */
+  .miss-bar-wrap{position:fixed;bottom:0;left:0;right:0;height:8px;background:#eee;z-index:10}
+  .miss-bar{height:100%;background:#e63946;transition:width 0.3s}
+
+  /* overlay */
+  .overlay{position:fixed;inset:0;background:rgba(255,248,240,0.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:30;text-align:center;padding:24px}
+  .overlay.hidden{display:none}
+  .big-title{font-family:'Fredoka One',cursive;font-size:3rem;color:#ff6b35;text-shadow:4px 4px 0 #1a1a2e;line-height:1.1}
+  .sub{font-size:0.9rem;color:#555;font-weight:700;max-width:280px;line-height:1.6}
+  .card{background:white;border:3px solid #1a1a2e;border-radius:20px;padding:16px 36px;box-shadow:5px 5px 0 #1a1a2e}
+  .card p{font-size:0.65rem;font-weight:900;letter-spacing:2px;color:#aaa;text-transform:uppercase}
+  .card .big{font-family:'Fredoka One',cursive;font-size:2.8rem;color:#118ab2;line-height:1}
+  .card .sub2{font-family:'Fredoka One',cursive;font-size:1.1rem;color:#f4a261;margin-top:4px}
+  .play-btn{background:#ffd60a;border:3px solid #1a1a2e;border-radius:50px;padding:13px 48px;font-family:'Fredoka One',cursive;font-size:1.5rem;color:#1a1a2e;cursor:pointer;box-shadow:4px 4px 0 #1a1a2e;-webkit-tap-highlight-color:transparent;transition:all 0.1s}
+  .play-btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #1a1a2e}
+  .share-box{background:#f5f5f5;border:2px dashed #ccc;border-radius:14px;padding:12px 18px;font-size:0.78rem;color:#444;max-width:300px;line-height:1.5;cursor:pointer;font-weight:700;white-space:pre-line}
+  .share-box:active{background:#ebebeb}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a2e;color:white;padding:10px 28px;border-radius:50px;font-size:0.85rem;font-weight:700;z-index:50;opacity:0;transition:opacity 0.3s;pointer-events:none}
+  .toast.show{opacity:1}
+  .credit{font-size:0.6rem;color:#bbb;letter-spacing:1px}
+</style>
+</head>
+<body>
+
+<!-- START -->
+<div class="overlay" id="startScreen">
+  <div class="big-title">KABURIN!</div>
+  <div class="sub">Klik tombol <b>1→2→3→4</b> berurutan...<br>tapi tombol <b>4 akan kabur</b> waktu mau diklik 😈<br><br>5 kali gagal = game over!</div>
+  <button class="play-btn" onclick="startGame()">MAIN!</button>
+  <div class="credit">by riyandiagilcahyadi · pontianak</div>
+</div>
+
+<!-- GAME OVER -->
+<div class="overlay hidden" id="overScreen">
+  <div class="big-title">NYERAH? 😂</div>
+  <div class="card">
+    <p>Berhasil selesai</p>
+    <div class="big" id="finalScore">0</div>
+    <div class="sub2" id="finalMiss">0 kali gagal tangkap</div>
+  </div>
+  <div class="share-box" id="shareBox" onclick="copyShare()"></div>
+  <button class="play-btn" onclick="startGame()">MAIN LAGI</button>
+</div>
+
+<!-- HUD -->
+<div class="hud">
+  <div class="hud-item"><div class="hud-label">Selesai</div><div class="hud-val" id="scoreVal">0</div></div>
+  <div class="hud-item"><div class="hud-label">Gagal</div><div class="hud-val" id="missVal">0/5</div></div>
+  <div class="hud-item"><div class="hud-label">Rekor</div><div class="hud-val" id="bestVal">0</div></div>
+</div>
+
+<div class="instruct" id="instruct">Klik 1 dulu!</div>
+<div id="arena"></div>
+<div class="miss-bar-wrap"><div class="miss-bar" id="missBar" style="width:0%"></div></div>
+<div class="toast" id="toast">Tersalin! 📋</div>
+
+<script>
+const arena = document.getElementById('arena');
+const BW = 80, BH = 80, PAD = 16;
+const LABELS = ['1','2','3','4'];
+const TAUNTS = ['HAHA 😂','KEJAR AKU!','LAMBAT! 🤣','GK BISA! 😈','CAPEK? 😜'];
+
+let score=0, miss=0, best=0, gameActive=false;
+let step=0; // 0-3 = which btn should be pressed next
+let btns=[], evilFleeing=false;
+
+function aSize(){ return {w:arena.offsetWidth, h:arena.offsetHeight} }
+
+function rPos(){
+  const {w,h}=aSize();
+  return { x: PAD+Math.random()*(w-BW-PAD*2), y: PAD+Math.random()*(h-BH-PAD*2) };
+}
+
+function noOverlap(positions, newP){
+  return positions.every(p => Math.hypot(p.x-newP.x, p.y-newP.y) > BW+20);
+}
+
+function spawnBtns(){
+  arena.innerHTML=''; btns=[]; step=0;
+  const positions=[];
+  for(let i=0;i<4;i++){
+    let p, tries=0;
+    do { p=rPos(); tries++; } while(!noOverlap(positions,p) && tries<60);
+    positions.push(p);
+    const el=document.createElement('div');
+    el.className=`btn b${i}`;
+    el.style.left=p.x+'px'; el.style.top=p.y+'px';
+    el.textContent=LABELS[i];
+    el.dataset.idx=i;
+    el.addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); onPress(i,el,e); });
+    arena.appendChild(el);
+    btns.push(el);
+  }
+  setInstruct();
+}
+
+function setInstruct(){
+  const el=document.getElementById('instruct');
+  if(step<3){
+    el.textContent=`Klik ${step+1} dulu!`;
+    el.style.opacity='1';
+  } else {
+    el.textContent='Sekarang klik 4... kalau bisa 😈';
+    el.style.opacity='1';
+  }
+}
+
+function onPress(idx, el, e){
+  if(!gameActive) return;
+  if(idx===step){
+    if(idx<3){
+      // correct step 1-3
+      el.classList.add('done');
+      el.textContent='✓';
+      step++;
+      setInstruct();
+      floatText(e.clientX,e.clientY,`✓ ${idx+1}`, '#06d6a0','1.3rem');
+      // start fleeing when step reaches 3
+      if(step===3) startEvil();
+    } else {
+      // caught btn 4!
+      evilFleeing=false;
+      el.classList.remove('evil','scared');
+      el.classList.add('caught');
+      el.textContent='😭';
+      floatText(e.clientX,e.clientY,'+1 KESEL! 😆','#06d6a0','1.3rem');
+      score++;
+      if(score>best) best=score;
+      updateHUD();
+      setTimeout(()=>{ if(!gameActive) return; spawnBtns(); }, 500);
+    }
+  } else {
+    // wrong order
+    wrongPress(e);
+  }
+}
+
+function wrongPress(e){
+  miss++; updateHUD();
+  floatText(e?e.clientX:200, e?e.clientY:200,'URUTAN SALAH! 💀','#e63946','1.1rem');
+  if(miss>=5){ gameActive=false; setTimeout(showOver,500); }
+}
+
+// ---- EVIL BTN 4 FLEE ----
+let fleeInterval=null;
+
+function startEvil(){
+  const evil=btns[3];
+  evil.classList.add('evil');
+  evilFleeing=true;
+  clearInterval(fleeInterval);
+  // Auto-drift every X ms, faster per score
+  const interval=Math.max(250-score*15, 80);
+  fleeInterval=setInterval(()=>{
+    if(!gameActive||!evilFleeing) return;
+    autoDrift(evil);
+  }, interval);
+}
+
+function autoDrift(el){
+  const {w,h}=aSize();
+  const x=parseFloat(el.style.left), y=parseFloat(el.style.top);
+  const speed=1.5+score*0.3;
+  const dx=(Math.random()-0.5)*80*speed;
+  const dy=(Math.random()-0.5)*80*speed;
+  const nx=Math.max(PAD,Math.min(w-BW-PAD,x+dx));
+  const ny=Math.max(PAD,Math.min(h-BH-PAD,y+dy));
+  el.style.transition='left 0.2s ease, top 0.2s ease';
+  el.style.left=nx+'px'; el.style.top=ny+'px';
+  el.classList.add('scared');
+  // random taunt
+  if(Math.random()<0.3) el.textContent=TAUNTS[Math.floor(Math.random()*TAUNTS.length)];
+  else el.textContent='4';
+}
+
+function fleeFrom(tx,ty){
+  if(!gameActive||!evilFleeing||step!==3) return;
+  const evil=btns[3];
+  const {w,h}=aSize();
+  const rect=evil.getBoundingClientRect();
+  const arenaRect=arena.getBoundingClientRect();
+  const cx=rect.left+BW/2, cy=rect.top+BH/2;
+  const dist=Math.hypot(tx-cx,ty-cy);
+  const threshold=100+score*5;
+  if(dist>threshold) return;
+  evil.classList.add('scared');
+  const angle=Math.atan2(cy-ty,cx-tx);
+  const flee=80+score*8;
+  let nx=(cx-arenaRect.left)-BW/2+Math.cos(angle)*flee;
+  let ny=(cy-arenaRect.top)-BH/2+Math.sin(angle)*flee;
+  nx=Math.max(PAD,Math.min(w-BW-PAD,nx));
+  ny=Math.max(PAD,Math.min(h-BH-PAD,ny));
+  const spd=Math.max(0.05,0.15-score*0.004);
+  evil.style.transition=`left ${spd}s cubic-bezier(0.22,1,0.36,1), top ${spd}s cubic-bezier(0.22,1,0.36,1)`;
+  evil.style.left=nx+'px'; evil.style.top=ny+'px';
+}
+
+document.addEventListener('pointermove', e=>fleeFrom(e.clientX,e.clientY));
+
+// tap on empty arena = miss (only if step===3 and missed evil btn)
+arena.addEventListener('pointerdown', e=>{
+  if(!gameActive) return;
+  if(e.target.classList.contains('btn')) return;
+  if(step===3){
+    miss++; updateHUD();
+    floatText(e.clientX,e.clientY,'MELESET! 😂','#e63946','1.2rem');
+    if(btns[3]) { btns[3].textContent=TAUNTS[Math.floor(Math.random()*TAUNTS.length)]; }
+    if(miss>=5){ gameActive=false; setTimeout(showOver,400); }
+  }
+});
+
+function updateHUD(){
+  document.getElementById('scoreVal').textContent=score;
+  document.getElementById('missVal').textContent=miss+'/5';
+  document.getElementById('bestVal').textContent=best;
+  document.getElementById('missBar').style.width=(miss/5*100)+'%';
+}
+
+function startGame(){
+  score=0; miss=0; gameActive=true; evilFleeing=false;
+  clearInterval(fleeInterval);
+  updateHUD();
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('overScreen').classList.add('hidden');
+  spawnBtns();
+}
+
+function showOver(){
+  clearInterval(fleeInterval);
+  document.getElementById('finalScore').textContent=score+'x selesai';
+  document.getElementById('finalMiss').textContent=miss+' kali gagal tangkap tombol 4';
+  const msg=`😂 Gua main KABURIN! dan cuma bisa selesaikan ${score}x\nTombol 4-nya kabur mulu, nyebelin banget wkwk\n\nCoba kamu bisa lebih banyak?\n👉 riyandiagilcahyadi.github.io/kaburin`;
+  const box=document.getElementById('shareBox');
+  box.dataset.msg=msg;
+  box.textContent=`"Gua selesai ${score}x, gagal ${miss}x 😂"\n\n👆 Tap untuk copy & share ke Threads!`;
+  document.getElementById('overScreen').classList.remove('hidden');
+}
+
+function copyShare(){
+  const msg=document.getElementById('shareBox').dataset.msg;
+  if(navigator.clipboard){ navigator.clipboard.writeText(msg).catch(()=>fb(msg)); } else fb(msg);
+  const t=document.getElementById('toast');
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+function fb(text){
+  const ta=document.createElement('textarea');
+  ta.value=text; document.body.appendChild(ta); ta.select();
+  document.execCommand('copy'); document.body.removeChild(ta);
+}
+
+function floatText(x,y,text,color,size){
+  const el=document.createElement('div');
+  el.className='float-txt';
+  el.textContent=text;
+  el.style.cssText=`left:${x-50}px;top:${y-20}px;color:${color};font-size:${size}`;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),700);
+}
+</script>
+</body>
+</html>
